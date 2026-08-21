@@ -12,7 +12,6 @@ interface MarketplaceSidebarProps {
   selectedUseCases: string[];
   onUseCaseToggle: (useCase: string) => void;
   onClearUseCases: () => void;
-  productCount: number;
 }
 
 const INITIAL_VISIBLE_COUNT = 5;
@@ -26,7 +25,6 @@ export const MarketplaceSidebar: React.FC<MarketplaceSidebarProps> = ({
   selectedUseCases,
   onUseCaseToggle,
   onClearUseCases,
-  productCount,
 }) => {
   const [expandedTags, setExpandedTags] = React.useState(true);
   const [expandedUseCases, setExpandedUseCases] = React.useState(true);
@@ -63,9 +61,6 @@ export const MarketplaceSidebar: React.FC<MarketplaceSidebarProps> = ({
             )}
           </div>
           <div className="h-px bg-linear-to-r from-[#D4FF4F]/20 to-transparent" />
-          <p className="text-xs text-neutral-500">
-            {productCount} {productCount === 1 ? "video" : "videos"} available
-          </p>
         </div>
 
         {/* Tags Section */}

@@ -394,18 +394,12 @@ function MarketplaceContent() {
                   selectedUseCases={selectedUseCases}
                   onUseCaseToggle={handleUseCaseToggle}
                   onClearUseCases={handleClearUseCases}
-                  productCount={filteredProducts.length}
                 />
               </aside>
             )}
 
             {/* Products Grid */}
             <div className="flex-1 space-y-8">
-              <div className="mb-4">
-                <p className="text-sm text-neutral-400">
-                  {filteredProducts.length} {filteredProducts.length === 1 ? "video" : "videos"} available
-                </p>
-              </div>
               <MarketplaceGrid
                 products={filteredProducts}
                 isLoading={isLoading}
