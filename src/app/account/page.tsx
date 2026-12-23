@@ -2,7 +2,7 @@
 
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase";
-import { collection, query, onSnapshot, orderBy, doc, getDoc } from "firebase/firestore";
+import { collection, query, onSnapshot, orderBy, doc } from "firebase/firestore";
 import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -83,51 +83,24 @@ function BillingHistory() {
   useEffect(() => {
     if (!user) return;
 
-    // Fetch user billing details from Firestore
-    const fetchUserBilling = async () => {
-      try {
-        const userDoc = await getDoc(doc(db, "users", user.uid));
-        if (userDoc.exists()) {
-          const data = userDoc.data();
-          // Build full name from firstName + lastName
-          const fullName = [data.firstName, data.lastName]
-            .filter(Boolean)
-            .join(' ')
-            .trim();
-
-          setUserBilling({
-            name: fullName || user.displayName || 'Customer',
-            email: data.email || user.email || '',
-            // Convert empty strings to undefined to avoid visual bugs
-            address: data.address?.trim() || undefined,
-            city: data.city?.trim() || undefined,
-            postCode: data.postCode?.trim() || undefined,
-            country: data.country?.trim() || undefined,
-          });
-        } else {
-          // Fallback if user document doesn't exist
-          setUserBilling({
-            name: user.displayName || 'Customer',
-            email: user.email || '',
-          });
-        }
-      } catch (error) {
-        // Fallback on error - still allow invoice generation
-        logger.error('Error fetching user billing details:', error);
-        setUserBilling({
-          name: user.displayName || 'Customer',
-          email: user.email || '',
-        });
-      }
-    };
-    fetchUserBilling();
+    const stopBilling = onSnapshot(doc(db, "users", user.uid), snapshot => {
+      const profile = snapshot.data() ?? {};
+      const billing = { ...profile.billingInfo, ...profile };
+      const name = [profile.firstName, profile.lastName].filter(Boolean).join(" ").trim();
+      setUserBilling({
+        name: name || profile.displayName || profile.name || user.displayName || user.email || "Customer",
+        email: profile.email || user.email || "",
+        address: billing.address?.trim(), city: billing.city?.trim(),
+        postCode: billing.postCode?.trim(), country: billing.country?.trim(),
+      });
+    }, () => setUserBilling(null));
 
     // Fetch payment history
     const q = query(collection(db, "users", user.uid, "payments"), orderBy("createdAt", "desc"));
     const unsub = onSnapshot(q, (snapshot) => {
       setHistory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PaymentTransaction)));
     });
-    return () => unsub();
+    return () => { stopBilling(); unsub(); };
   }, [user]);
 
   if (history.length === 0) {
@@ -323,7 +296,7 @@ export default function AccountPage() {
       const userDocRef = doc(db, "users", user.uid);
       const unsubscribe = onSnapshot(userDocRef, (doc) => {
         if (doc.exists()) {
-          const userData = doc.data();
+          const userData = { ...doc.data().billingInfo, ...doc.data() };
           setBillingAddress(userData?.address || "");
           setBillingCity(userData?.city || "");
           setBillingPostCode(userData?.postCode || "");

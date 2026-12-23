@@ -1,6 +1,13 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { PaymentTransaction } from '@/types/types';
+interface InvoicePayment {
+  id: string;
+  createdAt: { toDate: () => Date };
+  amount: number;
+  status: string;
+  type?: string;
+  creditsPurchased?: number;
+}
 
 // Company information
 const COMPANY_INFO = {
@@ -32,6 +39,7 @@ const formatCurrency = (amount: number): string => {
 // Helper to format date
 const formatDate = (date: Date): string => {
   return date.toLocaleDateString('en-GB', {
+    timeZone: 'UTC',
     day: '2-digit',
     month: 'long',
     year: 'numeric',
@@ -40,8 +48,8 @@ const formatDate = (date: Date): string => {
 
 // Generate invoice number from transaction ID
 const generateInvoiceNumber = (transactionId: string, date: Date): string => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
   const shortId = transactionId.slice(-8).toUpperCase();
   return `INV-${year}${month}-${shortId}`;
 };
@@ -60,22 +68,19 @@ const getTransactionDescription = (type?: string): string => {
   }
 };
 
-// Get credits from amount (assuming €0.10 per credit for standard pricing)
-const getCreditsFromAmount = (amount: number, type?: string): number | null => {
-  if (type === 'Credit Purchase') {
-    // Standard pricing tiers
-    if (amount === 5) return 50;
-    if (amount === 10) return 100;
-    if (amount === 20) return 250;
-    if (amount === 50) return 750;
-    // Fallback calculation
-    return Math.round(amount * 10);
-  }
-  return null;
-};
+export function invoiceDetails(payment: InvoicePayment) {
+  const label = payment.type?.trim().toLowerCase().replaceAll('_', ' ');
+  const type = label === 'purchase' || label === 'credit purchase' ? 'Credit Purchase'
+    : label === 'marketplace purchase' ? 'Marketplace Purchase' : payment.type;
+  return {
+    type,
+    description: getTransactionDescription(type),
+    credits: type === 'Credit Purchase' ? payment.creditsPurchased ?? Math.round(payment.amount * 10) : null,
+  };
+}
 
 export const generateTransactionPDF = (
-  transaction: PaymentTransaction,
+  transaction: InvoicePayment,
   userBilling: UserBillingDetails
 ) => {
   const doc = new jsPDF();
@@ -254,20 +259,19 @@ export const generateTransactionPDF = (
   // ITEMS TABLE
   // ============================================
 
-  const description = getTransactionDescription(transaction.type);
-  const credits = getCreditsFromAmount(transaction.amount, transaction.type);
+  const { description, credits, type } = invoiceDetails(transaction);
 
   // Build table body
   const tableBody: (string | number)[][] = [];
 
-  if (transaction.type === 'Credit Purchase' && credits) {
+  if (type === 'Credit Purchase' && credits) {
     tableBody.push([
       description,
       `${credits} credits`,
-      formatCurrency(transaction.amount / credits * 100), // Price per 100 credits
+      formatCurrency(transaction.amount / credits),
       formatCurrency(transaction.amount),
     ]);
-  } else if (transaction.type === 'Marketplace Purchase') {
+  } else if (type === 'Marketplace Purchase') {
     tableBody.push([
       description,
       '1',
@@ -403,7 +407,7 @@ export const generateTransactionPDF = (
   doc.setTextColor(...grayColor);
 
   const notes = [
-    'Thank you for your purchase. Your credits have been added to your account.',
+    'Thank you for your purchase.',
     'For questions about this invoice, contact contact@reelzila.studio',
     'Digital services are non-refundable as per our terms of service.',
   ];

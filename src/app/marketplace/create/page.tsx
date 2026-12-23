@@ -5,7 +5,7 @@ import { CreateProductSkeleton } from "@/components/ui/premium-skeleton";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { collection, doc, getDoc, addDoc, serverTimestamp, type FieldValue } from "firebase/firestore";
+import { collection, doc, getDoc, writeBatch, serverTimestamp, type FieldValue } from "firebase/firestore";
 import { getStorage, ref as storageRef, uploadString, getDownloadURL } from "firebase/storage";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
@@ -235,20 +235,12 @@ function ProductCreationContent() {
         sold: 0,
       };
 
-      // Save to user's marketplace items
-      const userItemRef = await addDoc(
-        collection(db, "users", user.uid, "marketplace_items"),
-        productData
-      );
-
-      // Also save to global marketplace listings for discovery
-      await addDoc(
-        collection(db, "marketplace_listings"),
-        {
-          ...productData,
-          itemId: userItemRef.id,
-        }
-      );
+      const item = doc(collection(db, "users", user.uid, "marketplace_items"));
+      const listing = doc(collection(db, "marketplace_listings"));
+      const batch = writeBatch(db);
+      batch.set(item, productData);
+      batch.set(listing, { ...productData, itemId: item.id });
+      await batch.commit();
 
       // Redirect to marketplace page
       toast.success("Success", "Your video has been listed on the marketplace");
@@ -467,7 +459,7 @@ function ProductCreationContent() {
                 </Button>
 
                 <p className="text-xs text-neutral-500 text-center">
-                  You&apos;ll earn 80% of the sale price. reelzila takes 20%.
+                  You&apos;ll earn 85% of the sale price. reelzila takes 15%.
                 </p>
               </form>
             </div>

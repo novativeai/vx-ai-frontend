@@ -34,7 +34,8 @@ export function ListingsManager() {
       q,
       (snapshot) => {
         setListings(
-          snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as MarketplaceProduct)),
+          snapshot.docs.map((d) => ({ ...d.data(), id: d.id } as MarketplaceProduct))
+            .filter(item => item.status !== "deleted"),
         );
         setIsLoading(false);
       },

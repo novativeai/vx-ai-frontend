@@ -62,7 +62,8 @@ export interface PaymentTransaction {
     toDate: () => Date;
   };
   amount: number;
-  status: 'paid' | 'pending' | 'failed';
+  status: 'paid' | 'pending' | 'failed' | 'cancelled';
+  creditsPurchased?: number;
   type?: string;
 }
 
@@ -81,7 +82,7 @@ export interface MarketplaceProduct {
   hasAudio: boolean;
   useCases: string[];
   thumbnailUrl?: string;
-  status: 'draft' | 'published' | 'delisted';
+  status: 'draft' | 'published' | 'delisted' | 'inactive' | 'deleted' | 'sold' | 'suspended';
   createdAt?: Timestamp | FieldValue;   // <- updated
   updatedAt?: Timestamp | FieldValue;
   sold: number;

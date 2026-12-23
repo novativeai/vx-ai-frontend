@@ -142,13 +142,13 @@ Buyers receive full usage rights: commercial use, personal use, editing, no attr
 3. Set title, description, category, tags, and price
 4. Submit for listing
 
-Revenue split: Seller 80%, Platform 20%.
+Revenue split: Seller 85%, Platform 15%.
 
 ### Seller verification
 Sellers must be verified: Unverified → Verified (by admin) → can request payouts. Suspended sellers cannot sell or withdraw.
 
 ### Earnings and payouts
-Sellers earn 80% of each sale. Payouts via bank transfer (IBAN + BIC) or PayPal. Minimum withdrawal: €0.01. Processing time: 24–48 hours after admin approval.
+Sellers earn 85% of each sale. Payouts via bank transfer (IBAN + BIC) or PayPal. Minimum withdrawal: €0.01. Processing time: 24–48 hours after admin approval.
 
 ---
 
